@@ -9,7 +9,8 @@
     "start:bot": "node src/index.mjs",
     "start:agent": "node src/agent-server.mjs",
     "start:local-chat": "node src/local-chat.mjs",
-    "test:self-chat": "node src/self-test-chat.mjs"
+    "test:self-chat": "node src/self-test-chat.mjs",
+    "test:intervals-smoke": "node src/self-test-intervals.mjs"
   },
   "engines": {
     "node": ">=18"

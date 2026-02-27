@@ -797,6 +797,7 @@ async function routeTurnWithModel({
     "- Choose mode=skill when a skill can provide value — don't wait for perfect clarity.",
     "- For data analysis requests, prefer mode=skill. Pick the most relevant file from the catalog if user didn't specify one.",
     "- For follow-up data questions that reference prior dataset context, stay in mode=skill.",
+    "- If user asks about training/workouts/activities/recovery and intervals-icu is available, prefer mode=skill with intervals-icu.",
     "- Interpret short follow-ups from session state + chat history.",
     "- Resolve demonstrative references (e.g. den, den fil, samme fil, this, that file) from session state.",
     "- If awaiting_user_input is not none, treat concise user replies as continuation of the pending question.",
