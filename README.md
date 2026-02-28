@@ -28,6 +28,8 @@ Build your own AI agent stack in a controlled, production-minded setup.
 - Skill-specific execution loops (example: `plan -> execute -> evaluate` for data tasks)
 - Session persistence per chat for continuity
 - Live file discovery from memory directories while app is running
+- Meeting transcription + action extraction from notes or audio
+- AI image generation workflows with Telegram media delivery
 
 ## Architecture
 - `src/index.mjs`: Telegram bot transport (long polling)
@@ -69,6 +71,15 @@ Recommended:
 If using the Intervals.icu skill:
 - `INTERVALS_API_KEY=...`
 - `INTERVALS_ATHLETE_ID=0`
+
+If using audio transcription in meeting-to-actions:
+- `OPENAI_API_KEY=...`
+- optional `MEETING_TRANSCRIBE_MODEL=gpt-4o-mini-transcribe`
+
+If using fruit image generation:
+- `OPENAI_API_KEY=...`
+- optional `FRUIT_IMAGE_MODEL=gpt-image-1`
+- optional `FRUIT_IMAGE_SIZE=1024x1024`
 
 ### 4) (Optional) Install Python dependencies for the example data skill
 ```bash
@@ -141,7 +152,36 @@ This skill is included as an example of the skill contract and runtime pattern. 
   - `summarize_window`
   - `raw_request`
 
-This skill is disabled by default and can be enabled in `agent/skills/index.json`.
+This skill can be toggled in `agent/skills/index.json`.
+
+### `meeting-to-actions` (transcript + action extraction)
+- Works on meeting notes/transcripts and meeting audio files
+- Uses OpenAI audio transcription for recordings (`transcribe_audio`)
+- Operations:
+  - `transcribe_audio`
+  - `summarize_meeting`
+  - `extract_action_items`
+  - `create_followup`
+
+Place audio files under `memory/notes` (or another folder under `MEMORY_ROOT`) and reference paths like `notes/team-sync.m4a`.
+
+### `fruit-sender` (fun chat skill)
+- Generates playful fruit messages and fruit images for Telegram chat
+- Operations:
+  - `fruit_basket`
+  - `fruit_rain`
+  - `fruit_of_the_day`
+  - `fruit_image`
+
+For `fruit_image`, the skill saves generated files under `memory/notes/generated/fruits` and the Telegram transport sends them to chat automatically.
+
+## Demo Prompts
+Use these in Telegram for a quick showcase:
+1. `Summarize my training from the last 14 days`
+2. `Transcribe audio file notes/team-sync.m4a and extract action items`
+3. `Create a follow-up message from this meeting transcript: ...`
+4. `Generate and send a fruit image with mango and strawberry`
+5. `Send a fruit basket to Soren`
 
 ## Add Your Own Skills
 1. Copy the template in `agent/skills/template-skill/`
