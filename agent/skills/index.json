@@ -111,6 +111,76 @@
         "contextTimeoutMs": 5000,
         "executeTimeoutMs": 15000
       }
+    },
+    {
+      "id": "meeting-to-actions",
+      "name": "Meeting to Actions",
+      "description": "Turn meeting notes or meeting audio into summaries, action items, owners, due hints, follow-up text, and transcripts.",
+      "when_to_use": "Use when user asks to transcribe meeting audio, summarize meetings, extract action items, assign owners, identify deadlines, or draft follow-up messages from notes/transcripts/recordings.",
+      "action_contract": "Set action.operation to transcribe_audio, summarize_meeting, extract_action_items, or create_followup. Use action.args.audio_file for recording files under MEMORY_ROOT (mp3/m4a/wav/webm/ogg/mp4). Use action.args.text for inline transcript text or action.args.file for text files under MEMORY_ROOT. Optional args: max_items, include_completed. For create_followup optional action.args.audience.",
+      "entry": "agent/skills/meeting-to-actions/SKILL.md",
+      "enabled": true,
+      "root": "${MEMORY_ROOT}",
+      "operations": [
+        "transcribe_audio",
+        "summarize_meeting",
+        "extract_action_items",
+        "create_followup"
+      ],
+      "examples": [
+        "Transcribe this meeting recording and summarize actions",
+        "Summarize these meeting notes and list decisions",
+        "Extract action items with owner and due date",
+        "Lav en opfølgningsbesked til teamet fra dette referat",
+        "Find blockers i vores mødenoter"
+      ],
+      "self_test_questions": [
+        "Summarize this meeting and list actions: \"Anna: We agreed to launch beta next Monday. TODO: @mikkel update onboarding docs by 01.03.2026. Owner: sara to prepare support FAQ before Friday. Blocker: waiting for legal approval.\"",
+        "Extract action items from: \"Decision: move sprint review to Tuesday. Jens will send budget draft by 05.03.2026. TODO: Maria to confirm vendor contract. Risk: API quota may be too low.\"",
+        "Create a follow-up message from: \"Vi besluttede at prioritere mobil performance. TODO: Kasper skal måle LCP senest 04.03.2026. Hindring: vi afventer tracking-adgang.\"",
+        "Extract actions from transcript: \"Host: We decided to delay launch by one week. TODO: @lea update project plan by 2026-03-07. Blocker: still waiting for legal review.\""
+      ],
+      "executor": {
+        "type": "node_module",
+        "module": "agent/skills/meeting-to-actions/executor.mjs",
+        "contextTimeoutMs": 5000,
+        "executeTimeoutMs": 12000
+      }
+    },
+    {
+      "id": "fruit-sender",
+      "name": "Fruit Sender",
+      "description": "Generate playful fruit chat content and fruit images for Telegram (basket, rain, fruit-of-the-day, image).",
+      "when_to_use": "Use when user asks for fruits in chat, fruit emojis, a fruit basket/rain, fruit-of-the-day, or wants a generated fruit image/picture.",
+      "action_contract": "Set action.operation to fruit_basket, fruit_rain, fruit_of_the_day, or fruit_image. For fruit_image, use args.prompt (optional), args.fruits, args.recipient, args.note. Optional shared args: recipient, count, fruits (string or array), style (emoji|compact), note.",
+      "entry": "agent/skills/fruit-sender/SKILL.md",
+      "enabled": true,
+      "root": "${MEMORY_ROOT}",
+      "operations": [
+        "fruit_basket",
+        "fruit_rain",
+        "fruit_of_the_day",
+        "fruit_image"
+      ],
+      "examples": [
+        "Send me a fruit basket",
+        "Lav frugt-regn i chatten",
+        "What is my fruit of the day?",
+        "Send a compact banana and apple fruit message",
+        "Generate an image of a fruit bowl and send it"
+      ],
+      "self_test_questions": [
+        "Send me a fruit basket with apples and bananas.",
+        "Create fruit rain for the team with 20 fruits.",
+        "Give me the fruit of the day.",
+        "Generate and send a fruit image with mango and strawberry."
+      ],
+      "executor": {
+        "type": "node_module",
+        "module": "agent/skills/fruit-sender/executor.mjs",
+        "contextTimeoutMs": 3000,
+        "executeTimeoutMs": 6000
+      }
     }
   ]
 }

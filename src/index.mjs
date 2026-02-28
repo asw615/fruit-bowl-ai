@@ -139,6 +139,28 @@ async function createApi(token) {
         await call("sendMessage", { chat_id: chatId, text: chunk });
       }
     },
+    async sendPhoto(chatId, filePath, caption = "") {
+      const bytes = await fs.readFile(filePath);
+      const form = new FormData();
+      form.append("chat_id", String(chatId));
+      if (caption && String(caption).trim()) {
+        form.append("caption", String(caption).slice(0, 1000));
+      }
+      form.append(
+        "photo",
+        new Blob([bytes], { type: "image/png" }),
+        path.basename(filePath) || "image.png",
+      );
+      const res = await fetch(`${baseUrl}/sendPhoto`, {
+        method: "POST",
+        body: form,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!data.ok) {
+        throw new Error(data.description || "Telegram API error: sendPhoto");
+      }
+      return data.result;
+    },
     async sendChatAction(chatId, action = "typing") {
       return call("sendChatAction", { chat_id: chatId, action });
     },
@@ -247,7 +269,54 @@ async function main() {
     if (!data.ok) {
       throw new Error(data.error || "Agent endpoint returned failure");
     }
-    return typeof data.reply === "string" && data.reply.trim() ? data.reply : "(empty agent reply)";
+    return {
+      ...data,
+      reply:
+        typeof data.reply === "string" && data.reply.trim()
+          ? data.reply
+          : "(empty agent reply)",
+    };
+  }
+
+  function extractImageMedia(agentData) {
+    const exec = agentData?.executor;
+    if (!exec || typeof exec !== "object") return [];
+
+    const media = [];
+    if (Array.isArray(exec.media)) {
+      for (const row of exec.media) {
+        if (!row || typeof row !== "object") continue;
+        if (String(row.type || "").toLowerCase() !== "image_file") continue;
+        const file = String(row.file || "").trim();
+        if (!file) continue;
+        const caption = String(row.caption || "").trim();
+        media.push({ file, caption });
+      }
+    }
+    if (typeof exec.image_file === "string" && exec.image_file.trim()) {
+      media.push({
+        file: exec.image_file.trim(),
+        caption:
+          typeof exec.image_caption === "string" ? exec.image_caption.trim() : "",
+      });
+    }
+    if (Array.isArray(exec.image_files)) {
+      for (const f of exec.image_files) {
+        const file = String(f || "").trim();
+        if (!file) continue;
+        media.push({ file, caption: "" });
+      }
+    }
+
+    const seen = new Set();
+    const out = [];
+    for (const row of media) {
+      const key = `${row.file}|${row.caption}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(row);
+    }
+    return out.slice(0, 4);
   }
 
   async function resolveTargetRelative(input, options = { mustExist: true }) {
@@ -287,7 +356,25 @@ async function main() {
 
     if (cmd === "/agent") {
       if (!rest) throw new Error("Usage: /agent <instruction>");
-      return askAgent(rest, chatId);
+      const data = await askAgent(rest, chatId);
+      const rawMedia = extractImageMedia(data);
+      const mediaItems = [];
+      for (const row of rawMedia) {
+        try {
+          const resolved = await resolveTargetRelative(row.file, {
+            mustExist: true,
+          });
+          const stat = await fs.stat(resolved);
+          if (!stat.isFile()) continue;
+          mediaItems.push({ filePath: resolved, caption: row.caption });
+        } catch (err) {
+          logDebug("Skipping invalid image media", {
+            file: row.file,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+      return { text: data.reply, mediaItems };
     }
 
     if (cmd === "/reset") {
@@ -436,8 +523,22 @@ async function main() {
             : rawText;
           const isCommand = rawText.startsWith("/");
           let response;
+          let mediaItems = [];
           if (isCommand) {
-            response = await handleCommand(rawText, chatId);
+            const cmdOut = await handleCommand(rawText, chatId);
+            if (typeof cmdOut === "string") {
+              response = cmdOut;
+            } else if (cmdOut && typeof cmdOut === "object") {
+              response =
+                typeof cmdOut.text === "string" && cmdOut.text.trim()
+                  ? cmdOut.text
+                  : "(empty command response)";
+              mediaItems = Array.isArray(cmdOut.mediaItems)
+                ? cmdOut.mediaItems
+                : [];
+            } else {
+              response = "(empty command response)";
+            }
           } else if (agentRoutingEnabled) {
             // Show "typing…" indicator while the agent composes a reply.
             // Telegram expires the indicator after ~5s, so repeat every 4s.
@@ -446,7 +547,24 @@ async function main() {
               api.sendChatAction(chatId, "typing").catch(() => {});
             }, 4000);
             try {
-              response = await askAgent(text, chatId);
+              const agentData = await askAgent(text, chatId);
+              response = agentData.reply;
+              const rawMedia = extractImageMedia(agentData);
+              for (const row of rawMedia) {
+                try {
+                  const resolved = await resolveTargetRelative(row.file, {
+                    mustExist: true,
+                  });
+                  const stat = await fs.stat(resolved);
+                  if (!stat.isFile()) continue;
+                  mediaItems.push({ filePath: resolved, caption: row.caption });
+                } catch (err) {
+                  logDebug("Skipping invalid image media", {
+                    file: row.file,
+                    error: err instanceof Error ? err.message : String(err),
+                  });
+                }
+              }
             } finally {
               clearInterval(typingInterval);
             }
@@ -454,6 +572,10 @@ async function main() {
             response = "Agent routing disabled. Use /help for local file commands.";
           }
           await api.sendMessage(chatId, response);
+          for (const media of mediaItems) {
+            api.sendChatAction(chatId, "upload_photo").catch(() => {});
+            await api.sendPhoto(chatId, media.filePath, media.caption || "");
+          }
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           await api.sendMessage(chatId, `Error: ${message}`);
