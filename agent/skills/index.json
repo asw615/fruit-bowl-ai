@@ -79,6 +79,38 @@
         "contextTimeoutMs": 5000,
         "executeTimeoutMs": 10000
       }
+    },
+    {
+      "id": "intervals-icu",
+      "name": "Intervals.icu Connector",
+      "description": "Read training data from Intervals.icu and summarize activity windows.",
+      "when_to_use": "Use when user asks about workouts, training load, recent activities, sports distribution, or other Intervals.icu metrics.",
+      "action_contract": "Set action.operation to one of list_activities, summarize_window, raw_request. Shared args: oldest/newest (YYYY-MM-DD), window_days, sport. list_activities supports args.limit. raw_request requires args.path under /athlete/<id>/... and optional args.query object.",
+      "entry": "agent/skills/intervals-icu/SKILL.md",
+      "enabled": true,
+      "root": "${MEMORY_ROOT}",
+      "operations": [
+        "list_activities",
+        "summarize_window",
+        "raw_request"
+      ],
+      "examples": [
+        "Vis mine seneste 10 aktiviteter",
+        "Summarize my last 30 days of training",
+        "Hvor meget har jeg cyklet den sidste uge?",
+        "Show my running activities this month"
+      ],
+      "self_test_questions": [
+        "Summarize my last 14 days of training from Intervals.icu.",
+        "List my 8 most recent activities.",
+        "Show sports distribution for the last 30 days."
+      ],
+      "executor": {
+        "type": "node_module",
+        "module": "agent/skills/intervals-icu/executor.mjs",
+        "contextTimeoutMs": 5000,
+        "executeTimeoutMs": 15000
+      }
     }
   ]
 }

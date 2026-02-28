@@ -66,6 +66,10 @@ Recommended:
 - `MEMORY_ROOT=./memory`
 - `STATE_ROOT=./state`
 
+If using the Intervals.icu skill:
+- `INTERVALS_API_KEY=...`
+- `INTERVALS_ATHLETE_ID=0`
+
 ### 4) (Optional) Install Python dependencies for the example data skill
 ```bash
 python3 -m pip install pandas openpyxl pyarrow pydantic
@@ -82,6 +86,11 @@ If you don't want to use the example skill, you can skip this step. You should a
 ```bash
 npm start
 ```
+
+### 6) (Optional) Enable Intervals.icu skill
+1. Set Intervals env vars in `.env` (`INTERVALS_API_KEY`, optional `INTERVALS_ATHLETE_ID`).
+2. In `agent/skills/index.json`, set `"enabled": true` for `intervals-icu`.
+3. Restart the agent service.
 
 ## Security First (Important)
 For public or shared environments:
@@ -125,6 +134,15 @@ This allows natural follow-ups like "same file", "continue", and "what about the
 For advanced asks, the agent can generate and run pandas logic via `python_code`.
 This skill is included as an example of the skill contract and runtime pattern. You can replace it, disable it, or add your own skills without changing the core architecture.
 
+### `intervals-icu` (API integration example)
+- Reads activity data from `https://intervals.icu/api/v1`
+- Operations:
+  - `list_activities`
+  - `summarize_window`
+  - `raw_request`
+
+This skill is disabled by default and can be enabled in `agent/skills/index.json`.
+
 ## Add Your Own Skills
 1. Copy the template in `agent/skills/template-skill/`
 2. Register skill in `agent/skills/index.json`
@@ -138,6 +156,11 @@ Detailed guide: `docs/SKILL_IMPLEMENTATION.md`
 Run full self-chat regression (without Telegram):
 ```bash
 npm run test:self-chat
+```
+
+Run Intervals.icu skill smoke test:
+```bash
+npm run test:intervals-smoke
 ```
 
 ## Validation Commands
